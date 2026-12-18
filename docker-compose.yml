@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: saldo-postgres
+    environment:
+      POSTGRES_USER: saldo
+      POSTGRES_PASSWORD: saldo_dev_password
+      POSTGRES_DB: saldo
+    ports:
+      - "5432:5432"
+    volumes:
+      - saldo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saldo -d saldo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: saldo-mailpit
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI for dev OTP email inspection
+
+volumes:
+  saldo_pgdata:

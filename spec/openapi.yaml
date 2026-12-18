@@ -1,0 +1,1278 @@
+openapi: 3.1.0
+info:
+  title: Saldo API
+  version: 1.0.0
+  description: |
+    Versioned REST and offline-first delta sync contract for Saldo (Web PWA + future native iOS/Android).
+    All monetary values are int64 minor units + ISO 4217 currency code; all FX rates are int64 nano-units (rate * 1e9).
+servers:
+  - url: https://api.saldo.jotadebeese.com
+    description: Production (same-site with saldo.jotadebeese.com for HttpOnly SameSite=Lax refresh cookies)
+  - url: http://localhost:8080
+    description: Local Go server
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Sync
+  - name: Ledger
+  - name: FX
+  - name: Devices
+  - name: Receipts
+  - name: Export
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived (15 min) Access JWT.
+    RefreshCookie:
+      type: apiKey
+      in: cookie
+      name: saldo_refresh
+      description: HttpOnly; Secure; SameSite=Lax opaque rotating refresh token for Web PWA.
+
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Client-generated UUIDv4 ensuring safe retries on unreliable mobile networks.
+    SaldoClientHeader:
+      name: X-Saldo-Client
+      in: header
+      required: false
+      schema:
+        type: string
+        enum: [web_pwa, ios, android]
+      description: Required alongside Origin validation on cookie-authenticated mutations.
+
+  schemas:
+    ISO4217Currency:
+      type: string
+      pattern: "^[A-Z]{3}$"
+      examples: ["THB", "USD", "AUD", "COP", "JPY"]
+
+    CivilDate:
+      type: string
+      format: date
+      pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      examples: ["2026-12-18"]
+
+    ErrorDetail:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: ["validation_error", "unauthorized", "resync_required", "idempotency_conflict", "rate_limited"]
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorDetail"
+
+    LedgerSettings:
+      type: object
+      required:
+        - base_currency
+        - cycle_anchor_day
+        - week_start_day
+        - savings_target_minor
+        - timezone
+        - reminders_enabled
+        - reminder_days_before
+        - version
+        - updated_at
+      properties:
+        base_currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        cycle_anchor_day:
+          type: integer
+          minimum: 1
+          maximum: 31
+        week_start_day:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0=Sunday, 1=Monday .. 6=Saturday
+        savings_target_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        timezone:
+          type: string
+          examples: ["Asia/Bangkok", "America/Bogota", "Australia/Melbourne"]
+        reminders_enabled:
+          type: boolean
+        reminder_days_before:
+          type: integer
+          minimum: 0
+          maximum: 14
+        version:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+
+    IncomeSource:
+      type: object
+      required:
+        - id
+        - name
+        - expected_minor
+        - currency
+        - cadence
+        - is_active
+        - version
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        expected_minor:
+          type: integer
+          format: int64
+          minimum: 1
+        currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        cadence:
+          type: string
+          enum: [monthly, biweekly, weekly, irregular]
+        pay_day:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 31
+        anchor_date:
+          oneOf:
+            - $ref: "#/components/schemas/CivilDate"
+            - type: "null"
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+
+    RecurringBill:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - expected_minor
+        - currency
+        - cadence
+        - due_day
+        - is_variable
+        - is_autopay
+        - sinking_fund_enabled
+        - sinking_starting_minor
+        - is_active
+        - version
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category:
+          type: string
+          minLength: 1
+          maxLength: 60
+        expected_minor:
+          type: integer
+          format: int64
+          minimum: 1
+        currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        cadence:
+          type: string
+          enum: [monthly, quarterly, annual, weekly]
+        due_day:
+          type: integer
+          minimum: 1
+          maximum: 31
+        due_month:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 12
+        is_variable:
+          type: boolean
+        is_autopay:
+          type: boolean
+        sinking_fund_enabled:
+          type: boolean
+        sinking_starting_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+
+    BillingCycle:
+      type: object
+      required:
+        - id
+        - start_date
+        - end_date
+        - base_currency
+        - savings_target_minor
+        - status
+        - version
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Deterministic UUIDv5 keyed by (user_id, start_date, end_date).
+        start_date:
+          $ref: "#/components/schemas/CivilDate"
+        end_date:
+          $ref: "#/components/schemas/CivilDate"
+        base_currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        savings_target_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          type: string
+          enum: [open, closed]
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+
+    IncomeInstance:
+      type: object
+      required:
+        - id
+        - cycle_id
+        - occurrence_index
+        - name
+        - expected_date
+        - currency
+        - expected_minor
+        - expected_base_minor
+        - fx_rate_e9
+        - status
+        - version
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycle_id:
+          type: string
+          format: uuid
+        income_source_id:
+          type: [string, "null"]
+          format: uuid
+        occurrence_index:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        expected_date:
+          $ref: "#/components/schemas/CivilDate"
+        currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        expected_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        expected_base_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        actual_minor:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+        actual_base_minor:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+        fx_rate_e9:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum: [expected, received, skipped]
+        received_at:
+          type: [string, "null"]
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+
+    BillInstance:
+      type: object
+      required:
+        - id
+        - cycle_id
+        - occurrence_index
+        - name
+        - category
+        - due_date
+        - currency
+        - expected_minor
+        - expected_base_minor
+        - sinking_reserve_applied_minor
+        - fx_rate_e9
+        - is_variable
+        - is_sinking_allocation
+        - status
+        - version
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycle_id:
+          type: string
+          format: uuid
+        recurring_bill_id:
+          type: [string, "null"]
+          format: uuid
+        occurrence_index:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        category:
+          type: string
+        due_date:
+          $ref: "#/components/schemas/CivilDate"
+        currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        expected_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        expected_base_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        actual_minor:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+        actual_base_minor:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+        sinking_reserve_applied_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        fx_rate_e9:
+          type: integer
+          format: int64
+          minimum: 1
+        is_variable:
+          type: boolean
+        is_sinking_allocation:
+          type: boolean
+        status:
+          type: string
+          enum: [pending, paid, skipped]
+        paid_at:
+          type: [string, "null"]
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+
+    Transaction:
+      type: object
+      required:
+        - id
+        - cycle_id
+        - type
+        - occurred_on
+        - amount_minor
+        - currency
+        - base_amount_minor
+        - fx_rate_e9
+        - category
+        - merchant
+        - note
+        - source
+        - version
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycle_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [expense, income]
+        occurred_on:
+          $ref: "#/components/schemas/CivilDate"
+        amount_minor:
+          type: integer
+          format: int64
+          minimum: 1
+        currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        base_amount_minor:
+          type: integer
+          format: int64
+          minimum: 1
+        fx_rate_e9:
+          type: integer
+          format: int64
+          minimum: 1
+        category:
+          type: string
+        merchant:
+          type: string
+        note:
+          type: string
+        source:
+          type: string
+          enum: [manual, receipt_scan]
+        version:
+          type: integer
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: [string, "null"]
+          format: date-time
+
+    CycleSummary:
+      type: object
+      required:
+        - cycle_start
+        - cycle_end
+        - as_of
+        - base_currency
+        - total_income_minor
+        - confirmed_income_minor
+        - expected_income_minor
+        - total_vault_minor
+        - paid_vault_minor
+        - pending_vault_minor
+        - savings_target_minor
+        - total_discretionary_minor
+        - prior_weeks_spend_minor
+        - this_week_spend_minor
+        - cycle_free_pool_minor
+        - cycle_free_remaining_minor
+        - week_start_pool_minor
+        - week_allowance_minor
+        - week_remaining_minor
+        - daily_pace_minor
+        - is_week_over_cap
+        - is_cycle_deficit
+        - week_index
+        - total_weeks
+        - week_start
+        - week_end
+        - week_days_total
+        - week_days_remaining
+        - cycle_days_total
+        - cycle_days_remaining
+      properties:
+        cycle_start:
+          $ref: "#/components/schemas/CivilDate"
+        cycle_end:
+          $ref: "#/components/schemas/CivilDate"
+        as_of:
+          $ref: "#/components/schemas/CivilDate"
+        base_currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        total_income_minor:
+          type: integer
+          format: int64
+        confirmed_income_minor:
+          type: integer
+          format: int64
+        expected_income_minor:
+          type: integer
+          format: int64
+        total_vault_minor:
+          type: integer
+          format: int64
+        paid_vault_minor:
+          type: integer
+          format: int64
+        pending_vault_minor:
+          type: integer
+          format: int64
+        savings_target_minor:
+          type: integer
+          format: int64
+        total_discretionary_minor:
+          type: integer
+          format: int64
+        prior_weeks_spend_minor:
+          type: integer
+          format: int64
+        this_week_spend_minor:
+          type: integer
+          format: int64
+        cycle_free_pool_minor:
+          type: integer
+          format: int64
+        cycle_free_remaining_minor:
+          type: integer
+          format: int64
+        week_start_pool_minor:
+          type: integer
+          format: int64
+        week_allowance_minor:
+          type: integer
+          format: int64
+        week_remaining_minor:
+          type: integer
+          format: int64
+        daily_pace_minor:
+          type: integer
+          format: int64
+        is_week_over_cap:
+          type: boolean
+        is_cycle_deficit:
+          type: boolean
+        week_index:
+          type: integer
+          minimum: 1
+        total_weeks:
+          type: integer
+          minimum: 1
+        week_start:
+          $ref: "#/components/schemas/CivilDate"
+        week_end:
+          $ref: "#/components/schemas/CivilDate"
+        week_days_total:
+          type: integer
+          minimum: 1
+          maximum: 7
+        week_days_remaining:
+          type: integer
+          minimum: 1
+          maximum: 7
+        cycle_days_total:
+          type: integer
+          minimum: 1
+        cycle_days_remaining:
+          type: integer
+          minimum: 1
+
+    SyncEntityType:
+      type: string
+      enum:
+        - settings
+        - income_source
+        - recurring_bill
+        - cycle
+        - income_instance
+        - bill_instance
+        - transaction
+
+    SyncMutationItem:
+      type: object
+      required: [idempotency_key, entity_type, entity_id, op, base_version, payload]
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        entity_type:
+          $ref: "#/components/schemas/SyncEntityType"
+        entity_id:
+          type: string
+          format: uuid
+        op:
+          type: string
+          enum: [upsert, delete]
+        base_version:
+          type: integer
+          minimum: 0
+        payload:
+          type: object
+          additionalProperties: true
+
+    SyncMutationResult:
+      type: object
+      required: [idempotency_key, entity_type, entity_id, status]
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        entity_type:
+          $ref: "#/components/schemas/SyncEntityType"
+        entity_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [applied, conflict_resolved, duplicate, rejected]
+        seq:
+          type: integer
+          format: int64
+        authoritative_entity:
+          type: [object, "null"]
+          additionalProperties: true
+        error:
+          $ref: "#/components/schemas/ErrorDetail"
+
+    SyncChangeRecord:
+      type: object
+      required: [seq, entity_type, entity_id, op, payload, created_at]
+      properties:
+        seq:
+          type: integer
+          format: int64
+        entity_type:
+          $ref: "#/components/schemas/SyncEntityType"
+        entity_id:
+          type: string
+          format: uuid
+        op:
+          type: string
+          enum: [upsert, delete]
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    FXSnapshot:
+      type: object
+      required: [base_currency, rate_date, provider, rates_e9]
+      properties:
+        base_currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        rate_date:
+          $ref: "#/components/schemas/CivilDate"
+        provider:
+          type: string
+          examples: ["frankfurter_v2"]
+        rates_e9:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+            minimum: 1
+
+    ReceiptDraft:
+      type: object
+      required:
+        - amount_minor
+        - currency
+        - occurred_on
+        - merchant
+        - suggested_category
+        - is_bank_slip
+        - confidence
+      properties:
+        amount_minor:
+          type: integer
+          format: int64
+          minimum: 1
+        currency:
+          $ref: "#/components/schemas/ISO4217Currency"
+        occurred_on:
+          $ref: "#/components/schemas/CivilDate"
+        merchant:
+          type: string
+        suggested_category:
+          type: string
+        is_bank_slip:
+          type: boolean
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+
+paths:
+  /healthz:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Process alive
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [status]
+                    properties:
+                      status:
+                        type: string
+                        enum: [ok]
+
+  /readyz:
+    get:
+      tags: [Health]
+      summary: Readiness probe including PostgreSQL pool connectivity
+      responses:
+        "200":
+          description: Ready to serve traffic
+        "503":
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/otp/request:
+    post:
+      tags: [Auth]
+      summary: Request a 6-digit email OTP code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "202":
+          description: OTP dispatched (uniform response to prevent account enumeration)
+        "429":
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: Verify 6-digit OTP and issue Access JWT + rotating Refresh Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, device_id, platform]
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                  pattern: "^\\d{6}$"
+                device_id:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                platform:
+                  type: string
+                  enum: [web_pwa, ios, android]
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [access_token, expires_in_seconds, user]
+                    properties:
+                      access_token:
+                        type: string
+                      refresh_token:
+                        type: [string, "null"]
+                        description: Returned in JSON body for ios/android; set via HttpOnly cookie for web_pwa.
+                      expires_in_seconds:
+                        type: integer
+                      user:
+                        type: object
+                        required: [id, email]
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          email:
+                            type: string
+                            format: email
+        "401":
+          description: Invalid or expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate refresh token (cookie or body) with 10s same-device grace window
+      parameters:
+        - $ref: "#/components/parameters/SaldoClientHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                device_id:
+                  type: string
+      responses:
+        "200":
+          description: Fresh access and refresh tokens issued
+        "401":
+          description: Revoked or invalid refresh token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke active session
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SaldoClientHeader"
+      responses:
+        "204":
+          description: Logged out
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Return authenticated user profile and active device sessions
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current user and devices
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/sync/bootstrap:
+    post:
+      tags: [Sync]
+      summary: Idempotent first-time merge of personal Guest IndexedDB ledger into server
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_demo_mode, settings, income_sources, recurring_bills, cycles, income_instances, bill_instances, transactions]
+              properties:
+                is_demo_mode:
+                  type: boolean
+                  const: false
+                  description: Server rejects Demo Mode payloads with 422.
+                settings:
+                  $ref: "#/components/schemas/LedgerSettings"
+                income_sources:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/IncomeSource"
+                recurring_bills:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/RecurringBill"
+                cycles:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/BillingCycle"
+                income_instances:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/IncomeInstance"
+                bill_instances:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/BillInstance"
+                transactions:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Transaction"
+      responses:
+        "200":
+          description: Merged ledger snapshot and initial sync cursor
+        "422":
+          description: Validation or demo-mode rejection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/sync/push:
+    post:
+      tags: [Sync]
+      summary: Batch-apply local outbox mutations in topological dependency order
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, mutations]
+              properties:
+                device_id:
+                  type: string
+                mutations:
+                  type: array
+                  maxItems: 200
+                  items:
+                    $ref: "#/components/schemas/SyncMutationItem"
+      responses:
+        "200":
+          description: Per-mutation apply and conflict-resolution outcomes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [results, latest_cursor]
+                    properties:
+                      results:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/SyncMutationResult"
+                      latest_cursor:
+                        type: integer
+                        format: int64
+
+  /api/v1/sync/pull:
+    get:
+      tags: [Sync]
+      summary: Pull ordered deltas since monotonic server cursor
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        "200":
+          description: Ordered changelog batch
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [changes, next_cursor, has_more]
+                    properties:
+                      changes:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/SyncChangeRecord"
+                      next_cursor:
+                        type: integer
+                        format: int64
+                      has_more:
+                        type: boolean
+        "410":
+          description: Cursor compacted; client must perform full snapshot resync
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/cycles/current/summary:
+    get:
+      tags: [Ledger]
+      summary: Server-computed Safe-to-Spend summary for the active billing cycle
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: as_of
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CivilDate"
+      responses:
+        "200":
+          description: Authoritative cycle summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CycleSummary"
+
+  /api/v1/fx/latest:
+    get:
+      tags: [FX]
+      summary: Latest cached daily FX rates (rate_e9) for a base currency
+      parameters:
+        - name: base
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/ISO4217Currency"
+      responses:
+        "200":
+          description: FX snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/FXSnapshot"
+
+  /api/v1/fx/historical:
+    get:
+      tags: [FX]
+      summary: Historical daily FX rates (rate_e9) for backdated transactions
+      parameters:
+        - name: base
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/ISO4217Currency"
+        - name: date
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/CivilDate"
+      responses:
+        "200":
+          description: Historical FX snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/FXSnapshot"
+
+  /api/v1/devices/push-token:
+    put:
+      tags: [Devices]
+      summary: Register or update Web Push / APNs / FCM token for a device
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, channel, credentials]
+              properties:
+                device_id:
+                  type: string
+                channel:
+                  type: string
+                  enum: [web_push, apns, fcm]
+                credentials:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "200":
+          description: Push token registered
+
+  /api/v1/devices/push-token/{device_id}:
+    delete:
+      tags: [Devices]
+      summary: Unregister push notifications for a device
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: device_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Unregistered
+
+  /api/v1/receipts/parse:
+    post:
+      tags: [Receipts]
+      summary: Zero-retention Gemini receipt/e-slip parser (JPEG/PNG/WebP/PDF <= 4MB)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Structured expense draft for human confirmation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ReceiptDraft"
+        "413":
+          description: File exceeds 4MB limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Daily receipt scan quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/export/json:
+    get:
+      tags: [Export]
+      summary: Export full portable user ledger as JSON
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Full JSON export
+
+  /api/v1/export/csv:
+    get:
+      tags: [Export]
+      summary: Export chronological ledger transactions as CSV
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: CSV export
+          content:
+            text/csv:
+              schema:
+                type: string
