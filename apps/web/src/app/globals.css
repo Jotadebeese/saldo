@@ -1,44 +1,180 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #eae4d7;
-  --bg-surface: #f4f0e6;
-  --bg-inset: #e1dacb;
-  --bg-obsidian: #1c1b18;
+  /* Bevel Midnight Sanctuary (Default OLED Theme — zero generic slate/purple) */
+  --bg-canvas: #080a0e;
+  --bg-surface: #11151d;
+  --bg-elevated: #171c27;
+  --bg-inset: #1f2533;
+  --bg-glass: rgba(17, 21, 29, 0.78);
+  --bg-obsidian: #f5f6f8;
 
-  --ink-primary: #1c1b18;
-  --ink-secondary: #524d45;
-  --ink-muted: #5f584e;
-  --ink-inverse: #f4f0e6;
+  --ink-primary: #f5f6f8;
+  --ink-secondary: #a4adbe;
+  --ink-muted: #6c7689;
+  --ink-inverse: #0b0e14;
 
-  --accent-blue: #1f476b;
-  --accent-blue-hover: #163450;
-  --accent-blue-soft: rgba(31, 71, 107, 0.1);
-  --accent-blue-darkbay: #6da3ce;
+  /* Luminous Jewel Metric Pigments */
+  --accent-mint: #2ee59d;
+  --accent-mint-hover: #1fd18b;
+  --accent-mint-soft: rgba(46, 229, 157, 0.13);
+  --accent-mint-ring-hi: #5ff2b8;
+  --accent-mint-ring-lo: #10b981;
 
-  --accent-red: #a62a1a;
-  --accent-red-led: #c83e2b;
-  --accent-red-hover: #8b2113;
-  --accent-red-soft: rgba(166, 42, 26, 0.1);
-  --accent-red-darkbay: #e25d4a;
+  --accent-blue: #56a8ff;
+  --accent-blue-hover: #3b8ef0;
+  --accent-blue-soft: rgba(86, 168, 255, 0.14);
+  --accent-blue-ring-hi: #80c0ff;
+  --accent-blue-ring-lo: #2563eb;
 
-  --border-hairline: #c8c0b0;
-  --border-subtle: rgba(28, 27, 24, 0.1);
-  --border-strong: #1c1b18;
-  --border-bezel: #161513;
+  --accent-gold: #fbbf24;
+  --accent-gold-deep: #fbbf24;
+  --accent-gold-soft: rgba(251, 191, 36, 0.15);
+  --accent-gold-ring-hi: #fde047;
+  --accent-gold-ring-lo: #f59e0b;
 
-  --radius-key: 2px;
-  --radius-panel: 4px;
-  --radius-chassis: 16px;
+  --accent-red: #ff6b6b;
+  --accent-red-hover: #ef4444;
+  --accent-red-soft: rgba(255, 107, 107, 0.14);
+  --accent-red-ring-hi: #ff8e8e;
+  --accent-red-ring-lo: #dc2626;
 
-  --motion-press: 60ms ease;
-  --motion-switch: 90ms cubic-bezier(0.3, 0, 0.6, 1);
-  --motion-meter: 120ms ease;
+  /* Salo Fox-Spirit & Living Sanctuary World Tokens */
+  --sky-thriving-top: #071916;
+  --sky-thriving-mid: #0c2b24;
+  --sky-thriving-bot: #11151d;
+
+  --sky-steady-top: #091324;
+  --sky-steady-mid: #132540;
+  --sky-steady-bot: #11151d;
+
+  --sky-tight-top: #1d140c;
+  --sky-tight-mid: #302011;
+  --sky-tight-bot: #11151d;
+
+  --sky-alert-top: #1a0f14;
+  --sky-alert-mid: #2c1720;
+  --sky-alert-bot: #11151d;
+
+  --hill-far: rgba(255, 255, 255, 0.045);
+  --hill-mid: rgba(255, 255, 255, 0.075);
+  --hill-near-top: #1a242b;
+  --hill-near-bot: #11151d;
+  --moon-core: #fff9e6;
+  --pond-hi: rgba(86, 168, 255, 0.42);
+  --pond-lo: rgba(46, 229, 157, 0.18);
+  --trunk-color: #3a3136;
+  --blossom-hi: #ffd1dc;
+  --blossom-lo: #fbbf24;
+
+  --salo-fur-hi: #fffcf6;
+  --salo-fur-mid: #f5ede0;
+  --salo-fur-lo: #ded1be;
+  --salo-belly: #ffffff;
+  --salo-ear-inner: #f7a8a8;
+  --salo-eye: #181a22;
+  --salo-eye-iris: #2f3b52;
+  --salo-cheek: #ff9eaa;
+  --salo-scarf-hi: #ff825c;
+  --salo-scarf-lo: #d94e2a;
+  --salo-glasses: #fbbf24;
+  --salo-umbrella-hi: #fbbf24;
+  --salo-umbrella-lo: #d97706;
+  --salo-shadow: rgba(0, 0, 0, 0.42);
+
+  /* Specular Hairlines & Radii */
+  --border-hairline: rgba(255, 255, 255, 0.085);
+  --border-subtle: rgba(255, 255, 255, 0.055);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --card-top-sheen: rgba(255, 255, 255, 0.08);
+  --card-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.65);
+
+  --radius-key: 14px;
+  --radius-panel: 20px;
+  --radius-chassis: 26px;
+
+  --motion-press: 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-smooth: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Optional 1-Tap Porcelain Daylight Theme */
+html[data-theme="light"] {
+  --bg-canvas: #f2f4f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f6f8fa;
+  --bg-inset: #e8ecf1;
+  --bg-glass: rgba(255, 255, 255, 0.84);
+  --bg-obsidian: #14171f;
+
+  --ink-primary: #12151c;
+  --ink-secondary: #4c5567;
+  --ink-muted: #7c8598;
+  --ink-inverse: #ffffff;
+
+  --accent-mint: #10b981;
+  --accent-mint-hover: #059669;
+  --accent-mint-soft: rgba(16, 185, 129, 0.12);
+  --accent-mint-ring-hi: #34d399;
+  --accent-mint-ring-lo: #059669;
+
+  --accent-blue: #2563eb;
+  --accent-blue-hover: #1d4ed8;
+  --accent-blue-soft: rgba(37, 99, 235, 0.11);
+  --accent-blue-ring-hi: #60a5fa;
+  --accent-blue-ring-lo: #2563eb;
+
+  --accent-gold: #f59e0b;
+  --accent-gold-deep: #d97706;
+  --accent-gold-soft: rgba(245, 158, 11, 0.14);
+  --accent-gold-ring-hi: #fbbf24;
+  --accent-gold-ring-lo: #ea580c;
+
+  --accent-red: #ef4444;
+  --accent-red-hover: #dc2626;
+  --accent-red-soft: rgba(239, 68, 68, 0.11);
+  --accent-red-ring-hi: #fb7185;
+  --accent-red-ring-lo: #dc2626;
+
+  --sky-thriving-top: #d6f5e8;
+  --sky-thriving-mid: #eafaf2;
+  --sky-thriving-bot: #ffffff;
+
+  --sky-steady-top: #dbeafe;
+  --sky-steady-mid: #eff6ff;
+  --sky-steady-bot: #ffffff;
+
+  --sky-tight-top: #fef3c7;
+  --sky-tight-mid: #fffbeb;
+  --sky-tight-bot: #ffffff;
+
+  --sky-alert-top: #fee2e2;
+  --sky-alert-mid: #fef2f2;
+  --sky-alert-bot: #ffffff;
+
+  --hill-far: rgba(16, 185, 129, 0.12);
+  --hill-mid: rgba(16, 185, 129, 0.18);
+  --hill-near-top: #d9efe4;
+  --hill-near-bot: #ffffff;
+  --moon-core: #fbbf24;
+  --pond-hi: rgba(37, 99, 235, 0.25);
+  --pond-lo: rgba(16, 185, 129, 0.18);
+  --trunk-color: #7c6258;
+  --blossom-hi: #fda4af;
+  --blossom-lo: #f59e0b;
+
+  --salo-shadow: rgba(15, 23, 42, 0.14);
+
+  --border-hairline: rgba(18, 21, 28, 0.075);
+  --border-subtle: rgba(18, 21, 28, 0.05);
+  --border-strong: rgba(18, 21, 28, 0.16);
+  --card-top-sheen: rgba(255, 255, 255, 0.95);
+  --card-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.1);
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
   --color-inset: var(--bg-inset);
   --color-obsidian: var(--bg-obsidian);
 
@@ -47,26 +183,32 @@
   --color-ink-muted: var(--ink-muted);
   --color-ink-inverse: var(--ink-inverse);
 
+  --color-mint: var(--accent-mint);
+  --color-mint-hover: var(--accent-mint-hover);
+  --color-mint-soft: var(--accent-mint-soft);
+
   --color-ai: var(--accent-blue);
   --color-ai-hover: var(--accent-blue-hover);
   --color-ai-soft: var(--accent-blue-soft);
-  --color-ai-darkbay: var(--accent-blue-darkbay);
+
+  --color-gold: var(--accent-gold-deep);
+  --color-gold-bright: var(--accent-gold);
+  --color-gold-soft: var(--accent-gold-soft);
+
   --color-shu: var(--accent-red);
-  --color-shu-led: var(--accent-red-led);
   --color-shu-hover: var(--accent-red-hover);
   --color-shu-soft: var(--accent-red-soft);
-  --color-shu-darkbay: var(--accent-red-darkbay);
 
   --color-hairline: var(--border-hairline);
+  --color-subtle: var(--border-subtle);
   --color-frame: var(--border-strong);
-  --color-bezel: var(--border-bezel);
 
   --radius-key: var(--radius-key);
   --radius-panel: var(--radius-panel);
   --radius-chassis: var(--radius-chassis);
 
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
-  --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html,
@@ -75,18 +217,420 @@ body {
   color: var(--ink-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.bevel-bg {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    ellipse 85% 40% at 50% 0%,
+    rgba(46, 229, 157, 0.055),
+    transparent 68%
+  );
 }
 
 .tabular-readout {
   font-variant-numeric: tabular-nums;
 }
 
+/* Sculpted Bevel Bento Card with delicate top specular edge */
+.bevel-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-chassis);
+  box-shadow:
+    var(--card-shadow),
+    inset 0 1px 0 var(--card-top-sheen);
+}
+
+/* Full-Bleed Sanctuary Hero Shell */
+.sanctuary-stage {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  box-shadow: var(--card-shadow);
+}
+
+@media (min-width: 640px) {
+  .sanctuary-stage {
+    border: 1px solid var(--border-hairline);
+    border-radius: 30px;
+    box-shadow:
+      var(--card-shadow),
+      inset 0 1px 0 var(--card-top-sheen);
+  }
+}
+
+.bevel-well {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+}
+
+.bevel-segment {
+  background: var(--bg-inset);
+  border-radius: 9999px;
+  padding: 3px;
+}
+
+/* Floating Frosted Glass Chrome & Dock */
+.bevel-dock {
+  background: var(--bg-glass);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid var(--border-hairline);
+  box-shadow:
+    0 14px 36px -12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 var(--card-top-sheen);
+}
+
+html[data-theme="light"] .bevel-dock {
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    0 16px 38px -12px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Tactile Spring Pill Buttons */
+.bevel-btn {
+  border-radius: 9999px;
+  font-weight: 600;
+  transition:
+    transform var(--motion-press),
+    background-color var(--motion-smooth),
+    border-color var(--motion-smooth),
+    box-shadow var(--motion-smooth),
+    opacity var(--motion-smooth);
+}
+
+.bevel-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.bevel-btn:focus-visible {
+  outline: 2.5px solid var(--accent-mint);
+  outline-offset: 2px;
+}
+
+.bevel-btn-primary {
+  background: var(--bg-obsidian);
+  color: var(--ink-inverse);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.45);
+}
+
+.bevel-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.bevel-btn-mint {
+  background: var(--accent-mint);
+  color: #062117;
+  box-shadow: 0 10px 24px -8px rgba(46, 229, 157, 0.48);
+}
+
+.bevel-btn-mint:hover:not(:disabled) {
+  background: var(--accent-mint-hover);
+}
+
+.bevel-btn-ai {
+  background: var(--accent-blue);
+  color: #06172c;
+  box-shadow: 0 10px 24px -8px rgba(86, 168, 255, 0.42);
+}
+
+html[data-theme="light"] .bevel-btn-mint,
+html[data-theme="light"] .bevel-btn-ai {
+  color: #ffffff;
+}
+
+.bevel-btn-ai:hover:not(:disabled) {
+  background: var(--accent-blue-hover);
+}
+
+.bevel-btn-shu {
+  background: var(--accent-red);
+  color: #ffffff;
+  box-shadow: 0 10px 24px -8px rgba(255, 107, 107, 0.4);
+}
+
+.bevel-btn-shu:hover:not(:disabled) {
+  background: var(--accent-red-hover);
+}
+
+.bevel-btn-neutral {
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-hairline);
+}
+
+.bevel-btn-neutral:hover:not(:disabled) {
+  background: var(--bg-inset);
+  border-color: var(--border-strong);
+}
+
+.bevel-btn-ghost {
+  background: transparent;
+  color: var(--ink-secondary);
+}
+
+.bevel-btn-ghost:hover:not(:disabled) {
+  background: var(--bg-inset);
+  color: var(--ink-primary);
+}
+
+.bevel-keypad-key {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  color: var(--ink-primary);
+  transition: transform 90ms ease, background-color 140ms ease;
+}
+
+.bevel-keypad-key:active:not(:disabled) {
+  transform: scale(0.94);
+  background: var(--bg-inset);
+}
+
+.bevel-input {
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-hairline);
+  border-radius: var(--radius-key);
+  color: var(--ink-primary);
+  transition: border-color var(--motion-smooth), background-color var(--motion-smooth), box-shadow var(--motion-smooth);
+}
+
+.bevel-input:focus {
+  outline: none;
+  background: var(--bg-surface);
+  border-color: var(--accent-mint);
+  box-shadow: 0 0 0 3px var(--accent-mint-soft);
+}
+
+/* Custom Range Scrubber for Live What-If Spend Simulator */
+.bevel-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--bg-inset);
+  outline: none;
+}
+
+.bevel-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--accent-mint);
+  border: 3px solid var(--bg-surface);
+  box-shadow: 0 2px 10px rgba(46, 229, 157, 0.55);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.bevel-slider::-webkit-slider-thumb:active {
+  transform: scale(1.16);
+}
+
+.bevel-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--accent-mint);
+  border: 3px solid var(--bg-surface);
+  box-shadow: 0 2px 10px rgba(46, 229, 157, 0.55);
+  cursor: pointer;
+}
+
+/* Salo Living Character & Sanctuary World Motion */
+@keyframes salo-breathe {
+  0%,
+  100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scaleY(1.018);
+  }
+}
+
+@keyframes salo-tail-wag {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes salo-ear-twitch {
+  0%,
+  86%,
+  92%,
+  100% {
+    transform: rotate(0deg);
+  }
+  89% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes salo-blink {
+  0%,
+  44%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  46% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes salo-hop {
+  0% {
+    transform: scale(1, 1) translateY(0);
+  }
+  25% {
+    transform: scale(1.09, 0.9) translateY(3px);
+  }
+  55% {
+    transform: scale(0.94, 1.08) translateY(-10px);
+  }
+  82% {
+    transform: scale(1.03, 0.98) translateY(0);
+  }
+  100% {
+    transform: scale(1, 1) translateY(0);
+  }
+}
+
+@keyframes lantern-drift {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-6px) translateX(3px);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes bevel-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.salo-breathe {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: salo-breathe 3.6s ease-in-out infinite;
+}
+
+.salo-tail {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: salo-tail-wag 3.2s ease-in-out infinite;
+}
+
+.salo-ear-left {
+  transform-box: fill-box;
+  transform-origin: bottom right;
+  animation: salo-ear-twitch 6.4s ease-in-out infinite;
+}
+
+.salo-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: salo-blink 4.8s ease-in-out infinite;
+}
+
+.salo-hop {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: salo-hop 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lantern-drift {
+  animation: lantern-drift 5.2s ease-in-out infinite;
+}
+
+.glow-pulse {
+  animation: glow-pulse 3.4s ease-in-out infinite;
+}
+
+.animate-bevel-in {
+  animation: bevel-toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .salo-breathe,
+  .salo-tail,
+  .salo-ear-left,
+  .salo-blink,
+  .salo-hop,
+  .lantern-drift,
+  .glow-pulse,
+  .animate-bevel-in {
+    animation: none;
+  }
+}
+
+/* Native modal dialog top-layer scroll containment (Modern Web Guidance) */
+dialog.bevel-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: visible;
+}
+
+dialog.bevel-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.bevel-dialog::backdrop {
+  background: rgba(4, 6, 10, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overscroll-behavior: contain;
+}
+
+html[data-theme="light"] dialog.bevel-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.36);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.bevel-dialog[open] {
+    animation: bevel-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes bevel-sheet-up {
+    from {
+      opacity: 0;
+      transform: translateY(20px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 }

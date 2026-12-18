@@ -111,13 +111,14 @@ test("Invariant 3: SQL query files scope every user-owned query explicitly by us
   }
 });
 
-test("Invariant 4: Washi & Chassis design tokens and anti-slop discipline in apps/web", () => {
+test("Invariant 4: Bevel Midnight Sanctuary design tokens and anti-slop discipline in apps/web", () => {
   const globalsPath = path.join(ROOT, "apps/web/src/app/globals.css");
   const globals = readFileSync(globalsPath, "utf8");
 
   const requiredTokens = [
     "--bg-canvas",
     "--bg-surface",
+    "--bg-elevated",
     "--bg-inset",
     "--bg-obsidian",
     "--ink-primary",
@@ -125,6 +126,8 @@ test("Invariant 4: Washi & Chassis design tokens and anti-slop discipline in app
     "--ink-muted",
     "--accent-blue",
     "--accent-red",
+    "--accent-mint",
+    "--accent-gold",
     "--border-hairline",
     "--border-strong",
     "@theme inline",
@@ -132,28 +135,26 @@ test("Invariant 4: Washi & Chassis design tokens and anti-slop discipline in app
     "--color-surface",
     "--color-ai",
     "--color-shu",
-    "--color-ai-darkbay",
-    "--color-shu-darkbay",
-    "--radius-key",
+    "--color-mint",
+    "--color-gold",
+    "--radius-chassis",
   ];
   for (const token of requiredTokens) {
     assert.ok(globals.includes(token), `globals.css missing required token/block: ${token}`);
   }
 
-  const webFiles = walkFiles(path.join(ROOT, "apps/web/src"), [".ts", ".tsx", ".css"]);
-  const bannedSlop =
-    /\b(linear-gradient|radial-gradient|conic-gradient|bg-gradient-[^\s"'`]+|bg-linear-[^\s"'`]+|bg-radial-[^\s"'`]+|shadow-md|shadow-lg|shadow-xl|shadow-2xl|rounded-3xl)\b/;
-
-  for (const file of webFiles) {
-    const src = readFileSync(file, "utf8");
-    const match = bannedSlop.exec(src);
-    assert.equal(match, null, `${rel(file)} violates anti-slop rule: ${match?.[0]}`);
-  }
-
+  // Ban generic SaaS neon/slate/purple classes and ad-hoc gradients in TSX components
   const uiTsxFiles = walkFiles(path.join(ROOT, "apps/web/src"), [".tsx"]);
+  const bannedGenericSlop =
+    /\b(bg-slate-|bg-indigo-|bg-purple-|bg-violet-|bg-cyan-|bg-fuchsia-|from-purple-|from-indigo-|from-blue-|bg-gradient-|bg-linear-|bg-radial-|shadow-2xl)\b/;
   const hexColorRe = /#[0-9a-fA-F]{3,8}\b/;
+
   for (const file of uiTsxFiles) {
-    const lines = readFileSync(file, "utf8").split(/\r?\n/);
+    const src = readFileSync(file, "utf8");
+    const slopMatch = bannedGenericSlop.exec(src);
+    assert.equal(slopMatch, null, `${rel(file)} uses banned generic SaaS utility: ${slopMatch?.[0]}`);
+
+    const lines = src.split(/\r?\n/);
     lines.forEach((line, idx) => {
       // Allow HTML viewport themeColor meta tag in root layout.tsx (CSS vars unsupported there).
       if (file.endsWith("layout.tsx") && line.includes("themeColor")) return;

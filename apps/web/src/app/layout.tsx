@@ -1,42 +1,62 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { InstrumentShell } from "@/components/hardware/InstrumentShell";
+import { LedgerProvider } from "@/components/providers/LedgerProvider";
+import { ServiceWorkerRegistrar } from "@/components/providers/ServiceWorkerRegistrar";
+import { ToyGameProvider } from "@/lib/toy/gameState";
 import "./globals.css";
 
-const ibmPlexMono = IBM_Plex_Mono({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-plus-jakarta",
   display: "swap",
 });
 
-const ibmPlexSans = IBM_Plex_Sans({
+const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-sans",
+  weight: ["500", "600"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Saldo — Forward-Looking Cashflow & Safe-to-Spend",
+  title: "Saldo — Living Safe-to-Spend & Bill Sanctuary",
   description:
-    "Lock recurring bills and savings in the Vault first, then know exactly how much is safe to spend this week.",
+    "Protect your bills and savings first, then spend your weekly Safe-to-Spend allowance while growing Salo's living sanctuary.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Saldo",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#eae4d7",
+  themeColor: "#080a0e",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${ibmPlexMono.variable} ${ibmPlexSans.variable}`}
-    >
+    <html lang="en" className={`${plusJakarta.variable} ${jetBrainsMono.variable}`}>
       <body className="min-h-dvh bg-canvas text-ink antialiased">
-        {children}
+        <ServiceWorkerRegistrar />
+        <LedgerProvider>
+          <ToyGameProvider>
+            <InstrumentShell>{children}</InstrumentShell>
+          </ToyGameProvider>
+        </LedgerProvider>
       </body>
     </html>
   );
